@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #2b7bff;outline-offset:2px}
 #hint{color:var(--muted);font-size:14px}
 #result{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;background:var(--glass);backdrop-filter:blur(8px);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0005;animation:up .35s ease-out}
 #result h3{margin:0 0 2px;font:900 22px/1.15 Fraunces,Georgia,serif}
-#result a{color:var(--muted);font-size:12px}
+#result a{color:var(--muted);font-size:12px}#result h3 a{color:inherit;font-size:inherit;text-decoration:none}#result h3 a:hover{text-decoration:underline}.rows a{color:inherit}
 .pts{font:900 30px Fraunces,Georgia,serif;color:var(--green)}
 @keyframes up{from{transform:translateY(10px);opacity:0}}
 #end{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:2000;overflow:auto}
@@ -60,11 +60,18 @@ button:focus-visible{outline:3px solid #2b7bff;outline-offset:2px}
 .leaflet-tooltip{font-weight:700}
 [data-theme=dark] .leaflet-tooltip{background:var(--card);color:var(--ink);border-color:var(--line)}[data-theme=dark] .leaflet-tooltip-top:before{border-top-color:var(--card)}
 @media(max-width:860px){
-  body{min-height:100dvh}
-  main{grid-template-columns:1fr;grid-template-rows:42dvh minmax(340px,1fr);padding:8px;gap:8px}
-  .sub{display:none}
-  .bar{position:sticky;bottom:0;background:var(--card)}
-  #result h3{font-size:18px}.pts{font-size:24px}
+  /* whole game on one screen: photo on top, map fills the rest, Guess button always visible */
+  html,body{height:100dvh;min-height:0;overflow:hidden}
+  header{padding:6px 10px;border-bottom-width:2px}.logo{font-size:24px}.pill{font-size:12px;padding:2px 8px}#theme{font-size:15px;padding:2px 7px}
+  main{grid-template-columns:1fr;grid-template-rows:minmax(0,40fr) minmax(0,60fr);padding:6px;gap:6px}
+  .card{border-radius:14px}
+  header .sub,#zoomHint{display:none}
+  .chip{top:8px;left:8px;font-size:12px;padding:3px 9px}
+  #credit{font-size:10px;padding:14px 8px 5px}
+  .dots{padding:6px 8px;gap:4px}.dots i{height:18px;font-size:11px}
+  .bar{padding:6px 8px}#hint{font-size:13px}button{padding:9px 16px;font-size:15px}
+  #result{left:6px;right:6px;bottom:6px;padding:8px 10px}#result h3{font-size:17px}.pts{font-size:22px}
+  #end{align-items:start;padding:10px}#end .card{padding:16px}#end h2{font-size:22px}.big{font-size:40px;white-space:nowrap}.share{font-size:20px;margin:4px 0}.rows{font-size:13px;margin:6px 0}.rows div{padding:4px 0}.stats{margin:8px 0;gap:14px}.stats b{font-size:20px}
 }
 #zoom{position:fixed;inset:0;background:#000e;z-index:3000;display:grid;place-items:center;cursor:zoom-out}#zoom img{max-width:96vw;max-height:94vh}
 .leaflet-container{font:inherit}
@@ -87,7 +94,7 @@ button:focus-visible{outline:3px solid #2b7bff;outline-offset:2px}
 <div id="testOut" hidden></div>
 <script>
 'use strict';
-// [title, lat, lon, image url, photographer, licence, file page, tier e/m/h]
+// [title, lat, lon, image url, photographer, licence, file page, tier e/m/h, wikipedia article]
 const P=/*PLACES*/;
 // maptap-style: each guess scores 0-100, later rounds count double or triple, perfect game = 1000
 const MULT=[1,1,2,3,3];
@@ -145,7 +152,7 @@ function reveal(){
   map.fitBounds(L.latLngBounds([guess,[p[1],alng]]).pad(.4),{maxZoom:6});
   ans.bindTooltip(p[0],{permanent:true,direction:'top',offset:[0,-8]});
   const r=$('result');r.replaceChildren();
-  const h=document.createElement('h3');h.textContent=p[0];
+  const h=document.createElement('h3'),hl=document.createElement('a');hl.href=p[8];hl.target='_blank';hl.rel='noopener';hl.textContent=p[0]+' \u2197';hl.title='Read about '+p[0]+' on Wikipedia (new tab)';h.append(hl);
   const s=document.createElement('div');s.innerHTML='<span class="pts"></span> &nbsp;<span class="d"></span>';
   s.querySelector('.pts').textContent='+'+pt;s.querySelector('.d').textContent=(m>1?'('+sc+' × '+m+') · ':'')+fmtD(d)+' away'+(sc===100?' \u{1F3AF} spot on!':'');
   const a=document.createElement('a');a.href=p[6];a.target='_blank';a.rel='noopener';a.textContent='About this photo';
@@ -163,7 +170,7 @@ function end(){
   c.querySelector('h2').textContent=t>=900?'Globetrotter! \u{1F30D}':t>=700?'Well travelled \u{2708}\uFE0F':t>=450?'Not bad, explorer':'Lost at sea? \u{1F643}';
   c.querySelector('.big').textContent=t+' / 1000';
   c.querySelector('.share').textContent=res.map(r=>sq(r.s)).join('');
-  c.querySelector('.rows').replaceChildren(...ids.map((id,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');a.textContent=P[id][0];b.textContent=res[i]?res[i].p+' · '+fmtD(res[i].d):'-';d.append(a,b);return d}));
+  c.querySelector('.rows').replaceChildren(...ids.map((id,i)=>{const d=document.createElement('div'),a=document.createElement('a'),b=document.createElement('b');a.textContent=P[id][0]+' \u2197';a.href=P[id][8];a.target='_blank';a.rel='noopener';b.textContent=res[i]?res[i].p+' · '+fmtD(res[i].d):'-';d.append(a,b);return d}));
   c.querySelector('.stats').innerHTML='<span><b></b>played</span><span><b></b>streak</span><span><b></b>average</span><span><b></b>best</span>';
   c.querySelectorAll('.stats b').forEach((b,i)=>b.textContent=[all.length,streak+'\u{1F525}',avg,best][i]);
   c.querySelector('#copy').onclick=e=>{(navigator.share&&matchMedia('(pointer:coarse)').matches?navigator.share({text:txt}):navigator.clipboard.writeText(txt)).then(()=>e.target.textContent='Copied!').catch(()=>{})};
@@ -185,6 +192,7 @@ if(location.hash==='#test'){
   ok(P.length>=100&&n('e')>=30&&n('m')>=25&&n('h')>=30,'photo count '+P.length+' (easy '+n('e')+', medium '+n('m')+', hard '+n('h')+')');
   ok(P.every(p=>Math.abs(p[1])<=85&&Math.abs(p[2])<=180),'every place has valid coordinates');
   ok(P.every(p=>/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(p[3])&&p[5]&&/^https:\/\/commons\.wikimedia\.org\//.test(p[6])),'every photo has a Commons image, licence and page');
+  ok(P.every(p=>/^https:\/\/en\.wikipedia\.org\/wiki\/./.test(p[8])),'every place links to its Wikipedia article');
   ok(new Set(P.map(p=>p[3])).size===P.length&&new Set(P.map(p=>p[0])).size===P.length,'no duplicate photos or places');
   let good=true,tiers=true;const seen={e:new Set(),m:new Set(),h:new Set()};
   for(let d=0;d<730;d++){const z=puzzle(d);if(z.length!==ROUNDS||new Set(z).size!==ROUNDS)good=false;z.forEach((i,k)=>{if(P[i][7]!==TIERS[k])tiers=false})}
